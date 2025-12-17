@@ -23,8 +23,10 @@ final class NativeCsvDriver extends AbstractDriver implements WriterInterface, R
     private string $mode = 'w';
     private int $rowCount = 0;
     private array $headers = [];
-    private ?callable $filterCallback = null;
-    private ?callable $mapCallback = null;
+    /** @var callable|null */
+    private $filterCallback = null;
+    /** @var callable|null */
+    private $mapCallback = null;
     private int $skipRows = 0;
     private int $limitRows = 0;
     private ?array $selectColumns = null;
