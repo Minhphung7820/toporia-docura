@@ -1,0 +1,77 @@
+{
+    "name": "toporia/docura",
+    "description": "High-performance document import/export package for Toporia Framework - PDF, Word, Excel, CSV, HTML",
+    "keywords": [
+        "toporia",
+        "docura",
+        "pdf",
+        "word",
+        "excel",
+        "csv",
+        "export",
+        "import",
+        "document",
+        "spreadsheet"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "TMP DEV",
+            "email": "dev@toporia.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "ext-mbstring": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.0"
+    },
+    "suggest": {
+        "dompdf/dompdf": "Required for PDF export using DomPDF driver (^2.0)",
+        "tecnickcom/tcpdf": "Required for PDF export using TCPDF driver (^6.6)",
+        "mpdf/mpdf": "Required for PDF export using mPDF driver (^8.1)",
+        "phpoffice/phpword": "Required for Word document export/import (^1.1)",
+        "phpoffice/phpspreadsheet": "Required for Excel document export/import (^1.29)",
+        "ext-zip": "Required for Excel/Word export with compression",
+        "ext-gd": "Required for image processing in documents"
+    },
+    "autoload": {
+        "psr-4": {
+            "Toporia\\Docura\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Toporia\\Docura\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "toporia": {
+            "providers": [
+                "Toporia\\Docura\\DocuraServiceProvider"
+            ],
+            "config": {
+                "docura": "config/docura.php"
+            },
+            "commands": [
+                "Toporia\\Docura\\Console\\ExportCommand",
+                "Toporia\\Docura\\Console\\ImportCommand",
+                "Toporia\\Docura\\Console\\TemplateCommand"
+            ],
+            "aliases": {
+                "docura": "Toporia\\Docura\\DocuraManager",
+                "Docura": "Toporia\\Docura\\Facades\\Docura"
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
