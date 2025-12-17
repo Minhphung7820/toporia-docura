@@ -24,8 +24,10 @@ final class PhpSpreadsheetDriver extends AbstractDriver implements WriterInterfa
     private mixed $activeSheet = null;
     private int $currentRow = 1;
     private array $columnWidths = [];
-    private ?callable $filterCallback = null;
-    private ?callable $mapCallback = null;
+    /** @var callable|null */
+    private $filterCallback = null;
+    /** @var callable|null */
+    private $mapCallback = null;
     private int $skipRows = 0;
     private int $limitRows = 0;
     private ?array $selectColumns = null;
