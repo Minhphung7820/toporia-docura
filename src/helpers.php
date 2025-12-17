@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Toporia\Docura\DocuraManager;
-use Toporia\Docura\Exporters\ExcelExporter;
 use Toporia\Docura\Exporters\PdfExporter;
 use Toporia\Docura\Exporters\WordExporter;
 
@@ -50,20 +49,6 @@ if (!function_exists('export_pdf')) {
     }
 }
 
-if (!function_exists('export_excel')) {
-    /**
-     * Export data to Excel.
-     *
-     * @param mixed $data Data to export
-     * @param array $options Export options
-     * @return string File path
-     */
-    function export_excel(mixed $data, array $options = []): string
-    {
-        return docura()->export($data, 'xlsx', $options);
-    }
-}
-
 if (!function_exists('export_csv')) {
     /**
      * Export data to CSV.
@@ -92,17 +77,17 @@ if (!function_exists('export_word')) {
     }
 }
 
-if (!function_exists('import_excel')) {
+if (!function_exists('export_html')) {
     /**
-     * Import data from Excel file.
+     * Export data to HTML.
      *
-     * @param string $path File path
-     * @param array $options Import options
-     * @return array Imported data
+     * @param mixed $data Data to export
+     * @param array $options Export options
+     * @return string File path
      */
-    function import_excel(string $path, array $options = []): array
+    function export_html(mixed $data, array $options = []): string
     {
-        return docura()->import($path, 'excel', $options);
+        return docura()->export($data, 'html', $options);
     }
 }
 
@@ -120,18 +105,17 @@ if (!function_exists('import_csv')) {
     }
 }
 
-if (!function_exists('download_excel')) {
+if (!function_exists('import_html')) {
     /**
-     * Download data as Excel file.
+     * Import data from HTML file.
      *
-     * @param mixed $data Data to export
-     * @param string $filename Download filename
-     * @param array $options Export options
-     * @return void
+     * @param string $path File path
+     * @param array $options Import options
+     * @return array Imported data
      */
-    function download_excel(mixed $data, string $filename = 'export.xlsx', array $options = []): void
+    function import_html(string $path, array $options = []): array
     {
-        docura()->download($data, $filename, 'xlsx', $options);
+        return docura()->import($path, 'html', $options);
     }
 }
 
@@ -177,5 +161,20 @@ if (!function_exists('download_word')) {
     function download_word(mixed $data, string $filename = 'document.docx', array $options = []): void
     {
         docura()->download($data, $filename, 'docx', $options);
+    }
+}
+
+if (!function_exists('download_html')) {
+    /**
+     * Download data as HTML file.
+     *
+     * @param mixed $data Data to export
+     * @param string $filename Download filename
+     * @param array $options Export options
+     * @return void
+     */
+    function download_html(mixed $data, string $filename = 'document.html', array $options = []): void
+    {
+        docura()->download($data, $filename, 'html', $options);
     }
 }

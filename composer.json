@@ -26,7 +26,6 @@
         "ext-mbstring": "*",
         "dompdf/dompdf": "^3.1",
         "mpdf/mpdf": "^8.2",
-        "phpoffice/phpspreadsheet": "^5.3",
         "phpoffice/phpword": "^1.4",
         "tecnickcom/tcpdf": "^6.7"
     },
@@ -34,7 +33,7 @@
         "phpunit/phpunit": "^10.0"
     },
     "suggest": {
-        "ext-zip": "Required for Excel/Word export with compression",
+        "ext-zip": "Required for Word export with compression",
         "ext-gd": "Required for image processing in documents",
         "ext-curl": "Required for TCPDF remote image support"
     },

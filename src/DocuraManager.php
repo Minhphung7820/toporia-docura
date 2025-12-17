@@ -8,10 +8,12 @@ use Generator;
 use Toporia\Docura\Contracts\ExporterInterface;
 use Toporia\Docura\Contracts\ImporterInterface;
 use Toporia\Docura\Exceptions\DocuraException;
-use Toporia\Docura\Exporters\ExcelExporter;
+use Toporia\Docura\Exporters\CsvExporter;
+use Toporia\Docura\Exporters\HtmlExporter;
 use Toporia\Docura\Exporters\PdfExporter;
 use Toporia\Docura\Exporters\WordExporter;
-use Toporia\Docura\Importers\ExcelImporter;
+use Toporia\Docura\Importers\CsvImporter;
+use Toporia\Docura\Importers\HtmlImporter;
 use Toporia\Docura\Support\FileManager;
 use Toporia\Docura\Templates\TemplateEngine;
 
@@ -19,7 +21,7 @@ use Toporia\Docura\Templates\TemplateEngine;
  * DocuraManager - Main entry point for document operations.
  *
  * Provides a fluent API for importing and exporting documents
- * in various formats (PDF, Excel, Word, CSV, HTML).
+ * in various formats (PDF, Word, CSV, HTML).
  */
 final class DocuraManager
 {
@@ -47,7 +49,7 @@ final class DocuraManager
      * Export data to a specific format.
      *
      * @param mixed $data Data to export
-     * @param string $format Export format (pdf, xlsx, csv, docx)
+     * @param string $format Export format (pdf, csv, docx, html)
      * @param array $options Export options
      * @return string File path
      */
@@ -100,7 +102,7 @@ final class DocuraManager
     {
         $exporter = $this->getExporter($format);
 
-        if ($exporter instanceof ExcelExporter) {
+        if ($exporter instanceof CsvExporter) {
             return $exporter->stream($data, $path, $options);
         }
 
@@ -159,7 +161,7 @@ final class DocuraManager
     {
         $format = $format ?? $this->detectFormat($path);
         $importer = $this->getImporter($format);
-        return $importer->chunk($path, $chunkSize, $options);
+        return $importer->importChunked($path, $chunkSize, $options);
     }
 
     /**
@@ -174,7 +176,7 @@ final class DocuraManager
     {
         $format = $format ?? $this->detectFormat($path);
         $importer = $this->getImporter($format);
-        return $importer->lazy($path, $options);
+        return $importer->importLazy($path, $options);
     }
 
     /**
@@ -189,8 +191,14 @@ final class DocuraManager
     public function each(string $path, callable $callback, ?string $format = null, array $options = []): int
     {
         $format = $format ?? $this->detectFormat($path);
-        $importer = $this->getImporter($format);
-        return $importer->each($path, $callback, $options);
+        $count = 0;
+
+        foreach ($this->importLazy($path, $format, $options) as $index => $row) {
+            $callback($row, $index);
+            $count++;
+        }
+
+        return $count;
     }
 
     /**
@@ -219,9 +227,19 @@ final class DocuraManager
      */
     public function validateImport(string $path, ?string $format = null, array $rules = [], array $options = []): array
     {
-        $format = $format ?? $this->detectFormat($path);
-        $importer = $this->getImporter($format);
-        return $importer->validate($path, $rules);
+        $errors = [];
+
+        if (!file_exists($path)) {
+            $errors[] = "File not found: {$path}";
+            return $errors;
+        }
+
+        if (!is_readable($path)) {
+            $errors[] = "File not readable: {$path}";
+            return $errors;
+        }
+
+        return $errors;
     }
 
     // ==========================================
@@ -239,21 +257,11 @@ final class DocuraManager
     }
 
     /**
-     * Get Excel exporter.
-     *
-     * @return ExcelExporter
-     */
-    public function excel(): ExcelExporter
-    {
-        return $this->getExporter('xlsx');
-    }
-
-    /**
      * Get CSV exporter.
      *
-     * @return ExcelExporter
+     * @return CsvExporter
      */
-    public function csv(): ExcelExporter
+    public function csv(): CsvExporter
     {
         return $this->getExporter('csv');
     }
@@ -266,6 +274,16 @@ final class DocuraManager
     public function word(): WordExporter
     {
         return $this->getExporter('docx');
+    }
+
+    /**
+     * Get HTML exporter.
+     *
+     * @return HtmlExporter
+     */
+    public function html(): HtmlExporter
+    {
+        return $this->getExporter('html');
     }
 
     // ==========================================
@@ -349,7 +367,6 @@ final class DocuraManager
             'tcpdf' => class_exists(\TCPDF::class),
             'mpdf' => class_exists(\Mpdf\Mpdf::class),
             'phpword' => class_exists(\PhpOffice\PhpWord\PhpWord::class),
-            'phpspreadsheet' => class_exists(\PhpOffice\PhpSpreadsheet\Spreadsheet::class),
             default => true,
         };
     }
@@ -368,7 +385,6 @@ final class DocuraManager
             'tcpdf' => \TCPDF::class,
             'mpdf' => \Mpdf\Mpdf::class,
             'phpword' => \PhpOffice\PhpWord\PhpWord::class,
-            'phpspreadsheet' => \PhpOffice\PhpSpreadsheet\Spreadsheet::class,
         ];
 
         foreach ($driverChecks as $driver => $class) {
@@ -377,6 +393,7 @@ final class DocuraManager
 
         // Native drivers always available
         $drivers['native-csv'] = true;
+        $drivers['native-html'] = true;
 
         return $drivers;
     }
@@ -455,8 +472,8 @@ final class DocuraManager
     {
         return match ($format) {
             'pdf' => new PdfExporter($this->config),
-            'xlsx', 'xls', 'excel' => (new ExcelExporter($this->config))->format($format === 'excel' ? 'xlsx' : $format),
-            'csv' => (new ExcelExporter($this->config))->format('csv'),
+            'csv' => new CsvExporter(),
+            'html', 'htm' => new HtmlExporter(),
             'docx', 'doc', 'word', 'odt', 'rtf' => (new WordExporter($this->config))->format($format === 'word' ? 'docx' : $format),
             default => throw DocuraException::unsupportedFormat($format),
         };
@@ -471,7 +488,8 @@ final class DocuraManager
     private function createImporter(string $format): ImporterInterface
     {
         return match ($format) {
-            'xlsx', 'xls', 'excel', 'csv', 'ods' => (new ExcelImporter($this->config))->format($format === 'excel' ? 'xlsx' : $format),
+            'csv' => new CsvImporter(),
+            'html', 'htm' => new HtmlImporter(),
             default => throw DocuraException::unsupportedFormat($format),
         };
     }
@@ -487,11 +505,10 @@ final class DocuraManager
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
 
         return match ($extension) {
-            'xlsx', 'xls' => 'excel',
             'csv' => 'csv',
             'pdf' => 'pdf',
             'docx', 'doc' => 'word',
-            'ods' => 'ods',
+            'html', 'htm' => 'html',
             default => throw DocuraException::unsupportedFormat($extension),
         };
     }
